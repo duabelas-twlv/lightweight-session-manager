@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.zip
+snapshot.json
+layout-v1.json
+context-v1.json
+context-pins-v1.json
+.local/
