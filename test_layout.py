@@ -11,7 +11,7 @@ import hashlib
 def load(name,file):
     s=importlib.util.spec_from_file_location(name,Path(__file__).with_name(file))
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-m=load("lsm","Lightweight-Session-Manager-v1.0.0.py")
+m=load("lsm","Lightweight-Session-Manager-v1.1.0.py")
 
 BASE="""0x02a00003  0 0    0    1440 860  nemo-desktop.Nemo-desktop  host Desktop
 0x03e0000c -1 2066 288  302  298  sticky.py.Sticky.py   host sticky.py

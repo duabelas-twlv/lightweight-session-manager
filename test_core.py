@@ -7,7 +7,7 @@ from unittest.mock import patch
 import os
 import subprocess
 
-SOURCE = Path(__file__).with_name("Lightweight-Session-Manager-v1.0.0.py")
+SOURCE = Path(__file__).with_name("Lightweight-Session-Manager-v1.1.0.py")
 spec = importlib.util.spec_from_file_location("lsm", SOURCE)
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
@@ -21,6 +21,7 @@ EMPTY = "0x02a00003 0 nemo-desktop.Nemo-desktop host Desktop\n"
 
 class Tests(unittest.TestCase):
     def setUp(self):
+        extras=patch.object(m,"save_extras",return_value=True);extras.start();self.addCleanup(extras.stop)
         context_patcher=patch.object(m,"save_context",return_value=False)
         context_patcher.start();self.addCleanup(context_patcher.stop)
         patcher=patch.object(m,"save_layout",return_value=False)

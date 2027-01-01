@@ -10,10 +10,10 @@ import sys
 import time
 
 HERE=Path(__file__).resolve().parent
-FILES={"0.4.0":HERE/"Lightweight-Session-Manager-v0.4.0.py",
-       "1.0.0":HERE/"Lightweight-Session-Manager-v1.0.0.py"}
-HASHES={'0.4.0': '16de7deea75a29170c5ce7aa1dedbcfbd47548bd83bf601f23eba6a531c4cc74', '1.0.0': 'ef36115f4368ae60b8d03a563087da1d9d22820f568f6fe87c910e44d213c9e3'}
-spec=importlib.util.spec_from_file_location("lsm",FILES["1.0.0"])
+FILES={'1.0.0':HERE/'Lightweight-Session-Manager-v1.0.0.py','1.1.0':HERE/'Lightweight-Session-Manager-v1.1.0.py'}
+HASHES={'1.0.0':'ef36115f4368ae60b8d03a563087da1d9d22820f568f6fe87c910e44d213c9e3','1.1.0':'f29c5aeb66b6d9fb67dbc5926c46255047d4aa6a7ce1b158ceffff520732d071'}
+UAT_HASHES={'1.1.0-uat.1':'5e7c86c6589697afc8bc227435f45ae5aaa2eab6545d18e4606782d734e8e175','1.1.0-uat.2':'fc06a2c2cbbc7bd2c9a47a05ee719dd57a27b0f345ccb0103b81dfdcb04383ad','1.1.0-uat.3':'60c8ab2672851dc362b03f7f26a17199b305aec5c47a1d130bb2b16c65fb7b0c'}
+spec=importlib.util.spec_from_file_location("lsm",FILES["1.1.0"])
 m=importlib.util.module_from_spec(spec)
 
 def digest(data):
@@ -21,7 +21,7 @@ def digest(data):
 
 def verified_sources():
     data={v:p.read_bytes() for v,p in FILES.items()}
-    if any(digest(src)!=HASHES[v] for v,src in data.items()):
+    if set(data)!=set(HASHES) or any(digest(src)!=HASHES[v] for v,src in data.items()):
         raise RuntimeError("Packaged source checksum mismatch.")
     return data
 
@@ -66,7 +66,7 @@ def switch(target):
     if m.AUTOSTART.read_bytes()!=m.desktop_bytes():
         raise RuntimeError("Autostart differs from expected owned file.")
     current=m.PROGRAM.read_bytes()
-    origin=next((v for v,sha in HASHES.items() if digest(current)==sha),None)
+    origin=next((v for v,sha in {**HASHES,**UAT_HASHES}.items() if digest(current)==sha),None)
     if origin is None:
         raise RuntimeError("Installed source is not an exact supported version. Nothing changed.")
     if origin==target:
@@ -74,12 +74,12 @@ def switch(target):
         return
     # Verify current X11 session before touching old daemon; no package/system changes.
     m.observe()
-    if target=="1.0.0":
+    if target=="1.1.0":
         if not os.access(m.XPROP,os.X_OK):
             raise RuntimeError("xprop unavailable; layout capture cannot be verified.")
         m.query_layout()
         m.check_private_file(m.context_path())
-    for p in (m.context_path(),m.pins_path(),m.disabled_path(),m.title_enabled_path()):
+    for p in (m.extra_path(),m.context_path(),m.pins_path(),m.disabled_path(),m.title_enabled_path()):
         m.check_private_file(p)
     if m.FREEZE.exists():
         raise RuntimeError("Snapshot frozen; resume first if restart canceled.")
@@ -101,7 +101,7 @@ def switch(target):
             m.write_atomic(m.STOP,b"stop\n")
             wait_stopped()
             with m.locked(m.LOCK,nonblocking=True),m.locked(m.DATA_LOCK):
-                m.write_atomic(m.PROGRAM,data[origin],0o700)
+                m.write_atomic(m.PROGRAM,current,0o700)
                 m.STOP.unlink(missing_ok=True)
             previous=launch_daemon()
             if not wait_started(previous):
@@ -112,10 +112,10 @@ def switch(target):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("upgrade","rollback"))
+    p.add_argument("action",choices=("upgrade","rollback","rollback-production"))
     a=p.parse_args()
     try:
-        switch("1.0.0" if a.action=="upgrade" else "0.4.0")
+        switch({"upgrade":"1.1.0","rollback":"1.0.0","rollback-production":"1.0.0"}[a.action])
     except (RuntimeError,OSError,ValueError,subprocess.SubprocessError) as exc:
         print("Switch:",exc,file=sys.stderr)
         sys.exit(1)

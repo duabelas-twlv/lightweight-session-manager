@@ -7,7 +7,7 @@ import tempfile, json, os, subprocess
 def load(name,file):
     s=importlib.util.spec_from_file_location(name,Path(__file__).with_name(file))
     m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-m=load("lsm_context","Lightweight-Session-Manager-v1.0.0.py")
+m=load("lsm_context","Lightweight-Session-Manager-v1.1.0.py")
 BASE="""0x1  0 100 nemo-desktop.Nemo-desktop host Desktop
 0x2  0 101 gnome-terminal-server.Gnome-terminal host SECRET TITLE
 0x3  1 101 gnome-terminal-server.Gnome-terminal host SSH password

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Read-only LSM v1.0.0 audit. No imports from installed LSM, no commands executed.
+"""Read-only LSM v1.1.0 audit. No imports from installed LSM, no commands executed.
 Usage: python3 -B LSM-Phase5-Benchmark.py [--seconds 120 --interval 5]
 For a longer active-use observation: --seconds 14400 --interval 30
 Only aggregate metrics and fixed labels are emitted. Ctrl+C prints partial results.
@@ -8,6 +8,7 @@ import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import stat
@@ -19,13 +20,13 @@ NAME = "lightweight-session-manager"
 APP = HOME / ".local/share" / NAME
 STATE = HOME / ".local/state" / NAME
 PROGRAM = APP / "session_manager.py"
-EXPECTED = "ef36115f4368ae60b8d03a563087da1d9d22820f568f6fe87c910e44d213c9e3"
+EXPECTED = "f29c5aeb66b6d9fb67dbc5926c46255047d4aa6a7ce1b158ceffff520732d071"
 APPS = set("firefox terminal nemo xed libreoffice thunderbird chromium chrome vlc atril evince xviewer pix calculator".split())
 CONTEXT = {"terminal", "nemo"}
 TITLE = {"auto-title", "auto-title-partial"}
 SOURCES = {"auto", "pinned", "unavailable", "absent"} | TITLE
 FILES = {"snapshot.json":8192, "layout-v1.json":32768,
-         "context-v1.json":65536, "context-pins-v1.json":65536}
+         "context-v1.json":65536, "context-pins-v1.json":65536, "discovered-v1.json":4096}
 TICKS = os.sysconf("SC_CLK_TCK")
 PAGE = os.sysconf("SC_PAGE_SIZE")
 UID = os.getuid()
@@ -66,6 +67,9 @@ def rect(r):
 
 def validate(name,d):
     if not isinstance(d,dict): return False
+    if name=="discovered-v1.json":
+        e=d.get("entries")
+        return set(d)=={"schema","entries"} and type(d.get("schema")) is int and d["schema"]==1 and isinstance(e,list) and len(e)<=32 and all(isinstance(x,str) and re.fullmatch(r"[0-9a-f]{64}",x) for x in e) and len(set(e))==len(e)
     if name=="context-pins-v1.json":
         return all(a in CONTEXT and paths_ok(p) and bool(p) for a,p in d.items())
     if type(d.get("schema")) is not int or d["schema"]!=1 or not apps_ok(d.get("apps")): return False
@@ -110,7 +114,7 @@ def inspect_state():
             ok=validate(name,d)
             result[name]="valid" if ok else "invalid"
             signatures[name]=hashlib.sha256(b).digest()
-            if ok and name!="context-pins-v1.json": apps[name]=set(d["apps"])
+            if ok and name not in ("context-pins-v1.json","discovered-v1.json"): apps[name]=set(d["apps"])
         except FileNotFoundError: result[name]="missing"
         except (OSError,ValueError,TypeError,KeyError,UnicodeError,RecursionError): result[name]="invalid/unsafe"
     core=apps.get("snapshot.json")
@@ -176,7 +180,7 @@ def show_stats(label, values, divisor=1, unit=""):
 
 def run(seconds,interval):
     initial_source=source_status()
-    print("LSM Phase 5 | read-only | expected v1.0.0",flush=True)
+    print("LSM Phase 5 | read-only | expected v1.1.0",flush=True)
     print("Installed source:",initial_source,flush=True)
     print("Session X11:",os.getenv("XDG_SESSION_TYPE")=="x11",flush=True)
     print("Sampling started; keep session quiet for idle measurement. Ctrl+C for partial summary.",flush=True)

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import json, os, subprocess, io, contextlib
 
-p=Path(__file__).with_name("Lightweight-Session-Manager-v1.0.0.py")
+p=Path(__file__).with_name("Lightweight-Session-Manager-v1.1.0.py")
 spec=importlib.util.spec_from_file_location("lsm032",p)
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
